@@ -178,7 +178,7 @@ function emojiSprite(glyph: string, fontPx: number): HTMLCanvasElement | null {
 }
 
 /** Draw a cached emoji sprite centered at (x, y) at its original font size. */
-function drawGlyphSprite(
+export function drawGlyphSprite(
   ctx: CanvasRenderingContext2D,
   glyph: string,
   fontPx: number,

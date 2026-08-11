@@ -6,6 +6,41 @@ const ROW_H = 22;
 const ROW_GAP = 2;
 const DOT_R = 4;
 const DOT_GAP = 10;
+const HUD_FONT = 20;
+
+const hudSprites = new Map<string, HTMLCanvasElement | null>();
+
+/** Rasterize a HUD emoji/string once (2× box, 2× font), composite with drawImage. */
+function hudSprite(text: string): HTMLCanvasElement | null {
+  const cached = hudSprites.get(text);
+  if (cached !== undefined) return cached;
+  const c = document.createElement("canvas");
+  const box = HUD_FONT * 4;
+  c.width = box;
+  c.height = box;
+  const s = c.getContext("2d")!;
+  s.textAlign = "left";
+  s.textBaseline = "top";
+  s.font = `${HUD_FONT * 2}px system-ui`;
+  s.fillText(text, 0, 0);
+  const sprite = s.measureText(text).width > 0 ? c : null;
+  hudSprites.set(text, sprite);
+  return sprite;
+}
+
+/** Draw a cached HUD sprite at (x, y); falls back to live fillText if no glyph. */
+function drawHudSprite(ctx: CanvasRenderingContext2D, text: string, x: number, y: number) {
+  const sprite = hudSprite(text);
+  if (!sprite) {
+    ctx.font = `${HUD_FONT}px system-ui`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(text, x, y);
+    return;
+  }
+  const size = HUD_FONT * 2;
+  ctx.drawImage(sprite, x, y, size, size);
+}
 
 export function rankForStreak(streak: number): string {
   if (streak >= 10) return "🐉";
@@ -44,15 +79,12 @@ export function drawHud(
   const height = ROW_H * 2 + ROW_GAP + PAD * 2;
 
   ctx.save();
-  ctx.font = "20px system-ui";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "top";
   ctx.fillStyle = "rgba(15, 45, 60, 0.4)";
   roundRect(ctx, PAD_X, PAD_Y, width, height, 16);
   ctx.fill();
 
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(rankForStreak(streak), PAD_X + PAD, PAD_Y + PAD);
+  drawHudSprite(ctx, rankForStreak(streak), PAD_X + PAD, PAD_Y + PAD);
 
   const dots = Math.min(streak, MAX_DOTS);
   const dotY = PAD_Y + PAD + ROW_H / 2;
@@ -62,7 +94,8 @@ export function drawHud(
     ctx.fill();
   }
 
-  ctx.fillText(
+  drawHudSprite(
+    ctx,
     `🏆 ${rankForStreak(bestStreak)}`,
     PAD_X + PAD,
     PAD_Y + PAD + ROW_H + ROW_GAP,

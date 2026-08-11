@@ -2,7 +2,7 @@ import { Sound } from "./audio";
 import { AURA_MIN_FATNESS, AURA_SPAWN_INTERVAL, FATNESS_CAP, FROG_R, FROG_X, FROG_Y, H, W, WATER_Y } from "./consts";
 import { BUG_SPECIES, bugRenderTransform, bugY, isOffScreen, spawnBug, updateBug } from "./bugs";
 import type { Bug } from "./bugs";
-import { drawFrog, drawTongue, easeFatness, frogFatness, happyJumpOffset } from "./frog";
+import { drawFrog, drawGlyphSprite, drawTongue, easeFatness, frogFatness, happyJumpOffset } from "./frog";
 import { bestStreakAfter, drawHud } from "./hud";
 import { altitudeFor, createTongue, fireTongue, mouthY, tongueHitsBug, tongueTipX, tongueTipY, updateTongue } from "./tongue";
 
@@ -26,6 +26,28 @@ const SAD_MS = 1100;
 const MAX_BUGS = 6;
 
 const rnd = (min: number, max: number) => min + Math.random() * (max - min);
+
+// Cached static gradients (reuse per frame)
+let skyGradient: CanvasGradient | null = null;
+let waterGradient: CanvasGradient | null = null;
+
+function getSkyGradient(ctx: CanvasRenderingContext2D): CanvasGradient {
+  if (!skyGradient) {
+    skyGradient = ctx.createLinearGradient(0, 0, 0, H);
+    skyGradient.addColorStop(0, "#8ed7f5");
+    skyGradient.addColorStop(1, "#e8fbff");
+  }
+  return skyGradient;
+}
+
+function getWaterGradient(ctx: CanvasRenderingContext2D): CanvasGradient {
+  if (!waterGradient) {
+    waterGradient = ctx.createLinearGradient(0, WATER_Y, 0, H);
+    waterGradient.addColorStop(0, "#9fd8c9");
+    waterGradient.addColorStop(1, "#4e9f8e");
+  }
+  return waterGradient;
+}
 
 export class Game {
   private tongue = createTongue();
@@ -342,9 +364,7 @@ export class Game {
   }
 
   private drawSky(ctx: CanvasRenderingContext2D, frogState: FrogState, stateTimer: number, sunFlare = 0) {
-    const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#8ed7f5");
-    sky.addColorStop(1, "#e8fbff");
+    const sky = getSkyGradient(ctx);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
@@ -433,9 +453,7 @@ export class Game {
   }
 
   private drawPond(ctx: CanvasRenderingContext2D) {
-    const water = ctx.createLinearGradient(0, WATER_Y, 0, H);
-    water.addColorStop(0, "#9fd8c9");
-    water.addColorStop(1, "#4e9f8e");
+    const water = getWaterGradient(ctx);
     ctx.fillStyle = water;
     ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
 
@@ -513,10 +531,7 @@ export class Game {
     const t = bugRenderTransform(b);
     if (t.flip) ctx.scale(-1, 1);
     if (t.angle) ctx.rotate(t.angle);
-    ctx.font = `${BUG_SPECIES[b.species].fontSize}px serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(BUG_SPECIES[b.species].emoji, 0, 0);
+    drawGlyphSprite(ctx, BUG_SPECIES[b.species].emoji, BUG_SPECIES[b.species].fontSize, 0, 0);
     ctx.restore();
   }
 
