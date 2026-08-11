@@ -1,11 +1,13 @@
-import { H, W } from "./consts";
+import { H, RENDER_DPR_MAX, W } from "./consts";
 import { Game } from "./game";
+import { createPerfMonitor } from "./perf";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d")!;
 const game = new Game();
+const perf = createPerfMonitor();
 
-const dpr = window.devicePixelRatio || 1;
+const dpr = Math.min(window.devicePixelRatio || 1, RENDER_DPR_MAX);
 
 function fit() {
   const scale = Math.min(window.innerWidth / W, window.innerHeight / H);
@@ -58,10 +60,20 @@ window.addEventListener("pointerdown", fire);
 
 let last = performance.now();
 function frame(now: number) {
+  requestAnimationFrame(frame);
+  if (document.hidden) {
+    last = now;
+    return;
+  }
+
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
+  const updateStart = perf ? performance.now() : 0;
   game.update(dt);
+  const updateDuration = perf ? performance.now() - updateStart : 0;
+  const renderStart = perf ? performance.now() : 0;
   game.render(ctx);
-  requestAnimationFrame(frame);
+  perf?.draw(ctx);
+  perf?.frame(now, updateDuration, perf ? performance.now() - renderStart : 0);
 }
 requestAnimationFrame(frame);

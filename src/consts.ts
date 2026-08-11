@@ -7,6 +7,7 @@ export const FROG_X = W / 2;
 export const FROG_Y = H - 70;
 export const FROG_R = 44;
 export const WATER_Y = 500;
+export const RENDER_DPR_MAX = 1.5;
 
 // Fat frog (visual only): width/height scale up with streak.
 export const FATNESS_CAP = 15; // streak at which the frog is fully fat
@@ -23,5 +24,5 @@ export const EAT_POP_HEIGHT = 0.12; // height lost during the eat-pop peak
 // canvas at this resolution, then composited with drawImage each frame. Per-
 // frame fillText of color emoji under non-uniform/rotating transforms makes
 // Chrome re-rasterize the glyph every frame (100% CPU + cache growth).
-export const FROG_SPRITE = 1024; // sprite canvas box, px
-export const FROG_SPRITE_FONT = 704; // glyph font size within the sprite (8× the 88px base)
+export const FROG_SPRITE = 512; // sprite canvas box, px
+export const FROG_SPRITE_FONT = 352; // glyph font size within the sprite (4× the 88px base)

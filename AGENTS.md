@@ -27,14 +27,15 @@ Always run `npm run typecheck && npm run test && npm run build` after changes.
 
 | File | Role |
 | --- | --- |
-| `src/consts.ts` | `W=800`, `H=600`, `TONGUE_SPEED=600`, `TONGUE_REACH=430`, `FROG_X`, `FROG_Y`, `FROG_R`, `WATER_Y=500`; fatness tunables `FATNESS_CAP=15`, `FATNESS_WIDTH_MAX=2.2`, `FATNESS_HEIGHT_MAX=1.3`, `FATNESS_EASE=4`, `AURA_MIN_FATNESS=0.8`, `AURA_SPAWN_INTERVAL=0.15`, `EAT_POP_DURATION=0.35`, `EAT_POP_WIDTH=0.22`, `EAT_POP_HEIGHT=0.12`; frog sprite res `FROG_SPRITE=1024`, `FROG_SPRITE_FONT=704` |
-| `src/main.ts` | Canvas setup, DPR scaling, input (`Space`/arrow keys/pointerdown fire with angle routing: left tap → -45°, right tap → +45°, center → straight; arrow keys: Left→-45°, Right→+45°, Up→straight), debug keys, audio unlock listeners |
-| `src/game.ts` | `Game` class: loop, states (`idle`/`happy`/`sad`), particles, grabbed bugs, sun, pond, HUD; cached static gradients (`getSkyGradient`, `getWaterGradient`) |
+| `src/consts.ts` | `W=800`, `H=600`, `TONGUE_SPEED=600`, `TONGUE_REACH=430`, `FROG_X`, `FROG_Y`, `FROG_R`, `WATER_Y=500`, `RENDER_DPR_MAX=1.5`; fatness tunables `FATNESS_CAP=15`, `FATNESS_WIDTH_MAX=2.2`, `FATNESS_HEIGHT_MAX=1.3`, `FATNESS_EASE=4`, `AURA_MIN_FATNESS=0.8`, `AURA_SPAWN_INTERVAL=0.15`, `EAT_POP_DURATION=0.35`, `EAT_POP_WIDTH=0.22`, `EAT_POP_HEIGHT=0.12`; frog sprite res `FROG_SPRITE=512`, `FROG_SPRITE_FONT=352` |
+| `src/main.ts` | Canvas setup, DPR scaling/cap, requestAnimationFrame loop with hidden-tab pause, input (`Space`/arrow keys/pointerdown fire with angle routing: left tap → -45°, right tap → +45°, center → straight; arrow keys: Left→-45°, Right→+45°, Up→straight), debug keys, audio unlock listeners |
+| `src/game.ts` | `Game` class: loop, states (`idle`/`happy`/`sad`), particles, grabbed bugs, sun, pond, HUD; cached static sky/pond layers, water gradient, and quantized sun glow sprites |
 | `src/tongue.ts` | Tongue state machine + geometry: `createTongue`, `fireTongue`, `updateTongue(t, dt, carry)`, `mouthY()`, `altitudeFor(y)`, `tongueTipX(t)`, `tongueTipY(t)`, `tongueHitsBug` |
 | `src/bugs.ts` | Bug species config + behavior: `spawnBug`, `updateBug`, `bugY`, `isOffScreen`, `bugRenderTransform`, `grabbedY` override |
 | `src/frog.ts` | Frog/tongue drawing + animation curves: `drawFrog`, `drawTongue` (sneak wave), `happyJumpOffset`, `happyRotation`, `blinkScale`, `hopPulseScale`, `frogFatness`, `frogWidthScale`, `frogHeightScale`, `easeFatness` (smooth inflate/deflate), `eatPopScale`, `drawGlyphSprite`. Emoji glyphs are pre-rendered to offscreen sprites (`getFrogSprite`/`drawGlyphSprite`) and composited with `drawImage` — per-frame `fillText` of color emoji under non-uniform/rotating transforms re-rasterizes every frame and pegs CPU on Chrome/macOS (do not regress) |
 | `src/audio.ts` | Procedural Web Audio: `Sound` class — `playLunge`, `playGrab(species)`, `playCatchFor(species)`, `playReach(alt)`, `playMiss`, `playMaxFat`, `unlock`, private `ensureRunning`/`recreate`/`enableIOSSession`/`prime`, `pluck`/`thump` |
 | `src/hud.ts` | Streak rank emojis: `rankForStreak`, `bestStreakAfter`, `drawHud`; HUD emoji sprite cache (`hudSprite`, `drawHudSprite`) |
+| `src/perf.ts` | Minimal opt-in runtime telemetry (`?perf=1`): FPS/frame pacing, update/render timings, JS heap used/total, and used-heap deltas |
 
 ## Current gameplay mechanics
 

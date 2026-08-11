@@ -66,14 +66,12 @@ export class Sound {
     } catch {
       /* ignore */
     }
-    console.debug("[audio] recreated stuck context");
   }
 
   /** Call from a user gesture. Resumes and primes the context (required on iOS). */
   unlock() {
     const ctx = this.ensureRunning();
     if (!ctx) return;
-    console.debug("[audio] unlock state:", ctx.state);
     this.enableIOSSession();
   }
 
@@ -144,7 +142,6 @@ export class Sound {
   playCatchFor(species: BugSpecies) {
     const ctx = this.ensureRunning();
     if (!ctx) return;
-    console.debug("[audio] playCatchFor state:", ctx.state);
     const cfg = SPECIES_JINGLE[species];
     const root = 2 ** pick(cfg.roots);
     const [minNotes, maxNotes] = cfg.notes;
@@ -192,7 +189,6 @@ export class Sound {
   playMiss() {
     const ctx = this.ensureRunning();
     if (!ctx) return;
-    console.debug("[audio] playMiss state:", ctx.state);
     const t = ctx.currentTime + 0.02;
     this.pluck(392, t, 0.14, "sine");
     this.pluck(311, t + 0.12, 0.18, "sine");

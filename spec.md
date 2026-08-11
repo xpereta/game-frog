@@ -78,6 +78,10 @@ compete.
 - Vite + TypeScript, single `<canvas>`, no game engine.
 - Responsive: canvas scales to fit the window while keeping a 4:3 logical
   playfield; input coordinates are mapped from screen to logical space.
+- Performance: rendering follows the browser animation frame rate, the
+  backing-store DPR is capped for Retina displays, static background layers are
+  cached, animation pauses while the tab is hidden, and `?perf=1` enables a
+  small timing/heap overlay.
 
 ## Acceptance checks
 

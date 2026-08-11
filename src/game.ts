@@ -24,20 +24,19 @@ interface Particle {
 const HAPPY_MS = 2000;
 const SAD_MS = 1100;
 const MAX_BUGS = 6;
+const SUN_GLOW_STEP = 4;
+const POND_PAD_X = [70, 240, 560, 730];
 
 const rnd = (min: number, max: number) => min + Math.random() * (max - min);
 
-// Cached static gradients (reuse per frame)
-let skyGradient: CanvasGradient | null = null;
 let waterGradient: CanvasGradient | null = null;
+const sunGlowSprites = new Map<number, HTMLCanvasElement>();
 
-function getSkyGradient(ctx: CanvasRenderingContext2D): CanvasGradient {
-  if (!skyGradient) {
-    skyGradient = ctx.createLinearGradient(0, 0, 0, H);
-    skyGradient.addColorStop(0, "#8ed7f5");
-    skyGradient.addColorStop(1, "#e8fbff");
-  }
-  return skyGradient;
+function createLayer(): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  return c;
 }
 
 function getWaterGradient(ctx: CanvasRenderingContext2D): CanvasGradient {
@@ -47,6 +46,26 @@ function getWaterGradient(ctx: CanvasRenderingContext2D): CanvasGradient {
     waterGradient.addColorStop(1, "#4e9f8e");
   }
   return waterGradient;
+}
+
+function getSunGlowSprite(radius: number): HTMLCanvasElement {
+  const r = Math.max(1, Math.round(radius / SUN_GLOW_STEP) * SUN_GLOW_STEP);
+  const cached = sunGlowSprites.get(r);
+  if (cached) return cached;
+  const c = document.createElement("canvas");
+  const size = r * 2;
+  c.width = size;
+  c.height = size;
+  const s = c.getContext("2d")!;
+  const glow = s.createRadialGradient(r, r, r * 0.35, r, r, r);
+  glow.addColorStop(0, "rgba(255, 233, 168, 0.9)");
+  glow.addColorStop(1, "rgba(255, 233, 168, 0)");
+  s.fillStyle = glow;
+  s.beginPath();
+  s.arc(r, r, r, 0, Math.PI * 2);
+  s.fill();
+  sunGlowSprites.set(r, c);
+  return c;
 }
 
 export class Game {
@@ -66,6 +85,9 @@ export class Game {
   private sunFlareTimer = 0;
   private frogAirborneMs = 0;
   private audio = new Sound();
+  private skyLayer: HTMLCanvasElement | null = null;
+  private pondLayer: HTMLCanvasElement | null = null;
+  private pondForegroundLayer: HTMLCanvasElement | null = null;
   private streak = 0;
   private bestStreak = 0;
   private eatPopAt = -1;
@@ -164,7 +186,7 @@ export class Game {
       }
       const multiplier = grabsThisFrame.length;
       for (const b of grabsThisFrame) {
-        this.splash(b.x, bugY(b), 28 * multiplier, 34 + 50 * (multiplier - 1), this.tongue.angle);
+        this.splash(b.x, bugY(b), 20 * multiplier, 34 + 50 * (multiplier - 1), this.tongue.angle);
         this.grabbed.push(b);
       }
       if (this.grabbed.length > 0) {
@@ -258,7 +280,7 @@ export class Game {
 
   private burst(x: number, y: number, alt = 0) {
     const colors = ["#ff5b94", "#ffb347", "#7ee081", "#8fd8ff", "#fff3b0", "#c792ea"];
-    const count = 44 + Math.round(36 * alt);
+    const count = 31 + Math.round(25 * alt);
     const maxSp = 320 + 100 * alt;
     const maxSize = 8 + 3 * alt;
     for (let i = 0; i < count; i++) {
@@ -290,7 +312,7 @@ export class Game {
     });
   }
 
-  private splash(x: number, y: number, count = 28, ringSize = 34, tongueAngle = 0) {
+  private splash(x: number, y: number, count = 20, ringSize = 34, tongueAngle = 0) {
     const colors = ["#00ccff", "#1aafff", "#33ddff"];
     // Tongue direction: upward along the angle (sin for x, -cos for y in canvas coords)
     const dirX = Math.sin(tongueAngle);
@@ -330,8 +352,9 @@ export class Game {
     });
   }
 
-  private sparkleBurst(x: number, y: number) {    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2 + rnd(-0.2, 0.2);
+  private sparkleBurst(x: number, y: number) {
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + rnd(-0.2, 0.2);
       const sp = rnd(30, 90);
       const life = rnd(0.6, 0.9);
       this.particles.push({
@@ -364,9 +387,17 @@ export class Game {
   }
 
   private drawSky(ctx: CanvasRenderingContext2D, frogState: FrogState, stateTimer: number, sunFlare = 0) {
-    const sky = getSkyGradient(ctx);
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
+    if (!this.skyLayer) {
+      const layer = createLayer();
+      const s = layer.getContext("2d")!;
+      const sky = s.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#8ed7f5");
+      sky.addColorStop(1, "#e8fbff");
+      s.fillStyle = sky;
+      s.fillRect(0, 0, W, H);
+      this.skyLayer = layer;
+    }
+    ctx.drawImage(this.skyLayer, 0, 0);
 
     const happy = frogState === "happy";
     const happyP = happy ? Math.min(1, 1 - stateTimer / HAPPY_MS) : 1;
@@ -376,13 +407,9 @@ export class Game {
     const sunR = 46;
     const glowBoost = (happy ? 1.35 - 0.25 * happyP : 1) * (1 + 0.2 * Math.min(1, sunFlare));
     const glowR = sunR * 1.7 * (1 + 0.12 * Math.sin(this.elapsed * 1.4)) * glowBoost;
-    const glow = ctx.createRadialGradient(sunX, sunY, sunR * 0.6, sunX, sunY, glowR);
-    glow.addColorStop(0, "rgba(255, 233, 168, 0.9)");
-    glow.addColorStop(1, "rgba(255, 233, 168, 0)");
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, glowR, 0, Math.PI * 2);
-    ctx.fill();
+    const glowSprite = getSunGlowSprite(glowR);
+    const glowSize = glowSprite.width;
+    ctx.drawImage(glowSprite, sunX - glowSize / 2, sunY - glowSize / 2);
 
     ctx.strokeStyle = "rgba(255, 221, 120, 0.85)";
     ctx.lineWidth = 5;
@@ -453,9 +480,15 @@ export class Game {
   }
 
   private drawPond(ctx: CanvasRenderingContext2D) {
-    const water = getWaterGradient(ctx);
-    ctx.fillStyle = water;
-    ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
+    if (!this.pondLayer) {
+      const layer = createLayer();
+      const s = layer.getContext("2d")!;
+      const water = getWaterGradient(s);
+      s.fillStyle = water;
+      s.fillRect(0, WATER_Y, W, H - WATER_Y);
+      this.pondLayer = layer;
+    }
+    ctx.drawImage(this.pondLayer, 0, 0);
 
     ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
     ctx.lineWidth = 3;
@@ -475,15 +508,20 @@ export class Game {
       ctx.fillRect(x, y, 26, 2);
     }
 
-    const padX = [70, 240, 560, 730];
-    padX.forEach((x, i) => {
+    POND_PAD_X.forEach((x, i) => {
       const bob = Math.sin(this.elapsed * 1.4 + i * 1.9) * 2;
       this.drawLilyPad(ctx, x, WATER_Y + 14 + bob, 40, 13);
     });
 
-    this.drawLilyPad(ctx, FROG_X, WATER_Y + 66, 62, 18, true);
-    this.drawCattail(ctx, 26);
-    this.drawCattail(ctx, W - 34, true);
+    if (!this.pondForegroundLayer) {
+      const layer = createLayer();
+      const s = layer.getContext("2d")!;
+      this.drawLilyPad(s, FROG_X, WATER_Y + 66, 62, 18, true);
+      this.drawCattail(s, 26);
+      this.drawCattail(s, W - 34, true);
+      this.pondForegroundLayer = layer;
+    }
+    ctx.drawImage(this.pondForegroundLayer, 0, 0);
   }
 
   private drawLilyPad(
