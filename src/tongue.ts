@@ -5,28 +5,36 @@ export type TongueState = "idle" | "extend" | "retract";
 export interface Tongue {
   state: TongueState;
   len: number;
+  angle: number;
 }
 
-export function createTongue(): Tongue {
-  return { state: "idle", len: 0 };
+export function createTongue(angle = 0): Tongue {
+  return { state: "idle", len: 0, angle };
 }
 
-export function fireTongue(t: Tongue): boolean {
+export function fireTongue(t: Tongue, angle?: number): boolean {
   if (t.state !== "idle") return false;
   t.state = "extend";
+  if (angle !== undefined) t.angle = angle;
   return true;
 }
 
 export const mouthY = () => FROG_Y - FROG_R;
 
+/** Horizontal position of the tongue tip. */
+export function tongueTipX(t: Tongue): number {
+  return FROG_X + t.len * Math.sin(t.angle);
+}
+
+/** Vertical position of the tongue tip. */
+export function tongueTipY(t: Tongue): number {
+  return mouthY() - t.len * Math.cos(t.angle);
+}
+
 /** How high (0..1) a point at y is above the frog's mouth, relative to max tongue reach. */
 export function altitudeFor(y: number): number {
   const alt = (mouthY() - y) / TONGUE_REACH;
   return Math.min(1, Math.max(0, alt));
-}
-
-export function tongueTipY(t: Tongue): number {
-  return mouthY() - t.len;
 }
 
 /** Returns true when the tongue finishes extending without a catch (a miss). */
@@ -53,7 +61,7 @@ export function isTongueBusy(t: Tongue): boolean {
 }
 
 export function tongueHitsBug(t: Tongue, bugCx: number, bugCy: number): boolean {
-  const dx = bugCx - FROG_X;
+  const dx = bugCx - tongueTipX(t);
   const dy = bugCy - tongueTipY(t);
   const r = TONGUE_TIP_R + 16;
   return dx * dx + dy * dy < r * r;

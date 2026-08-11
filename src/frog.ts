@@ -11,7 +11,7 @@ import {
   FROG_X,
   FROG_Y,
 } from "./consts";
-import { mouthY, tongueTipY, type Tongue } from "./tongue";
+import { mouthY, tongueTipX, tongueTipY, type Tongue } from "./tongue";
 
 export type FrogState = "idle" | "happy" | "sad";
 
@@ -321,11 +321,17 @@ export function drawFrog(ctx: CanvasRenderingContext2D, state: FrogDrawState) {
 
 export function drawTongue(ctx: CanvasRenderingContext2D, tongue: Tongue, elapsed: number) {
   if (tongue.state === "idle") return;
-  const from = mouthY();
-  const to = tongueTipY(tongue);
+  const mx = FROG_X;
+  const my = mouthY();
+  const tx = tongueTipX(tongue);
+  const ty = tongueTipY(tongue);
   const segments = 14;
   const creep = tongue.state === "extend" ? 1 : 0.45;
   const amp = (3 + tongue.len * 0.012) * creep;
+
+  // Perpendicular direction to the tongue angle for wobble
+  const perpX = Math.cos(tongue.angle);
+  const perpY = Math.sin(tongue.angle);
 
   const strokeTongue = (color: string, width: number) => {
     ctx.strokeStyle = color;
@@ -333,8 +339,11 @@ export function drawTongue(ctx: CanvasRenderingContext2D, tongue: Tongue, elapse
     ctx.beginPath();
     for (let i = 0; i <= segments; i++) {
       const s = i / segments;
-      const y = from + (to - from) * s;
-      const x = FROG_X + (Math.sin(s * 9 + elapsed * 4) - Math.sin(elapsed * 4)) * amp;
+      const baseX = mx + (tx - mx) * s;
+      const baseY = my + (ty - my) * s;
+      const wobble = (Math.sin(s * 9 + elapsed * 4) - Math.sin(elapsed * 4)) * amp;
+      const x = baseX + perpX * wobble;
+      const y = baseY + perpY * wobble;
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }

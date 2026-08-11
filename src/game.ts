@@ -4,7 +4,7 @@ import { BUG_SPECIES, bugRenderTransform, bugY, isOffScreen, spawnBug, updateBug
 import type { Bug } from "./bugs";
 import { drawFrog, drawTongue, easeFatness, frogFatness, happyJumpOffset } from "./frog";
 import { bestStreakAfter, drawHud } from "./hud";
-import { altitudeFor, createTongue, fireTongue, mouthY, tongueHitsBug, tongueTipY, updateTongue } from "./tongue";
+import { altitudeFor, createTongue, fireTongue, mouthY, tongueHitsBug, tongueTipX, tongueTipY, updateTongue } from "./tongue";
 
 type FrogState = "idle" | "happy" | "sad";
 
@@ -52,10 +52,10 @@ export class Game {
   private celebrateMoment = false;
   private auraTimer = 0;
 
-  fire() {
+  fire(angle = 0) {
     this.audio.unlock();
     if (this.tongue.state !== "idle") return;
-    fireTongue(this.tongue);
+    fireTongue(this.tongue, angle);
     this.audio.playLunge();
     this.caughtThisLunge = 0;
   }
@@ -127,6 +127,7 @@ export class Game {
     const missed = updateTongue(this.tongue, dt, this.grabbed.length > 0);
 
     if (this.tongue.state === "extend") {
+      const grabsThisFrame = [];
       for (const b of this.bugs) {
         if (tongueHitsBug(this.tongue, b.x, bugY(b))) {
           this.audio.playGrab(b.species);
@@ -136,8 +137,13 @@ export class Game {
             this.sparkleBurst(b.x, bugY(b));
             this.sunFlareTimer = 1;
           }
-          this.grabbed.push(b);
+          grabsThisFrame.push(b);
         }
+      }
+      const multiplier = grabsThisFrame.length;
+      for (const b of grabsThisFrame) {
+        this.splash(b.x, bugY(b), 28 * multiplier, 34 + 50 * (multiplier - 1), this.tongue.angle);
+        this.grabbed.push(b);
       }
       if (this.grabbed.length > 0) {
         const grabbedSet = new Set(this.grabbed);
@@ -147,8 +153,12 @@ export class Game {
 
     for (let i = 0; i < this.grabbed.length; i++) {
       const b = this.grabbed[i];
-      b.x = FROG_X + (i - (this.grabbed.length - 1) / 2) * 16;
-      b.grabbedY = tongueTipY(this.tongue);
+      const offset = (i - (this.grabbed.length - 1) / 2) * 16;
+      const perpX = Math.cos(this.tongue.angle);
+      const perpY = Math.sin(this.tongue.angle);
+      b.x = tongueTipX(this.tongue) + perpX * offset;
+      b.baseY = tongueTipY(this.tongue) + perpY * offset;
+      b.grabbedY = b.baseY;
     }
 
     if (
@@ -258,21 +268,31 @@ export class Game {
     });
   }
 
-  private splash(x: number, y: number, count = 14, ringSize = 34) {
-    const colors = ["#e8fbff", "#bfe8f5", "#9fd8c9"];
+  private splash(x: number, y: number, count = 28, ringSize = 34, tongueAngle = 0) {
+    const colors = ["#00ccff", "#1aafff", "#33ddff"];
+    // Tongue direction: upward along the angle (sin for x, -cos for y in canvas coords)
+    const dirX = Math.sin(tongueAngle);
+    const dirY = -Math.cos(tongueAngle);
+    // Perpendicular to travel axis — main spread direction
+    const perpX = Math.cos(tongueAngle);
+    const perpY = Math.sin(tongueAngle);
+
     for (let i = 0; i < count; i++) {
-      const a = rnd(-Math.PI * 0.9, -Math.PI * 0.1);
-      const sp = rnd(50, 180);
-      const life = rnd(0.35, 0.6);
+      const spread = rnd(-0.25, 0.25);
+      const sp = rnd(80, 220);
+      const life = rnd(0.7, 1.2);
+      // Mostly along tongue direction, narrow perpendicular cone
+      const vx = (dirX * 0.8 + perpX * spread) * sp;
+      const vy = (dirY * 0.8 + perpY * spread) * sp;
       this.particles.push({
-        x: x + rnd(-30, 30),
+        x: x + rnd(-12, 12),
         y,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp,
+        vx,
+        vy,
         life,
         maxLife: life,
         color: colors[i % colors.length],
-        size: rnd(3, 5.5),
+        size: rnd(4, 7),
       });
     }
     this.particles.push({
@@ -280,9 +300,9 @@ export class Game {
       y,
       vx: 0,
       vy: 0,
-      life: 0.5,
-      maxLife: 0.5,
-      color: "#e8fbff",
+      life: 1.2,
+      maxLife: 1.2,
+      color: "#00ccff",
       size: ringSize,
       ring: true,
     });

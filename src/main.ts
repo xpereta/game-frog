@@ -20,7 +20,15 @@ function fit() {
 window.addEventListener("resize", fit);
 fit();
 
-const fire = () => game.fire();
+const fire = (e?: PointerEvent) => {
+  let angle = 0;
+  if (e) {
+    const halfW = window.innerWidth / 2;
+    if (e.clientX < halfW - 50) angle = -Math.PI / 4;
+    else if (e.clientX > halfW + 50) angle = Math.PI / 4;
+  }
+  game.fire(angle);
+};
 
 const UNLOCK_GESTURES = ["pointerdown", "touchend", "click", "mousedown", "keydown"] as const;
 const unlockOnce = () => {
@@ -32,6 +40,12 @@ for (const type of UNLOCK_GESTURES) window.addEventListener(type, unlockOnce);
 window.addEventListener("keydown", (e) => {
   if (e.code === "Space") {
     e.preventDefault();
+    fire();
+  } else if (e.key === "ArrowLeft") {
+    game.fire(-Math.PI / 4);
+  } else if (e.key === "ArrowRight") {
+    game.fire(Math.PI / 4);
+  } else if (e.key === "ArrowUp") {
     fire();
   } else if (e.key === "z" || e.key === "Z") {
     game.debugCatch(1);

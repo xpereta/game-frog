@@ -7,7 +7,9 @@ compete.
 ## Rules
 
 - Press **space** (or click/tap the canvas) to make the frog's tongue lunge
-  straight up from its mouth at a **constant speed**.
+  from its mouth at a **constant speed**. Tap left of center → -45° diagonal,
+  tap right of center → +45° diagonal; arrow keys: Left→-45°, Right→+45°,
+  Up/Space→straight up.
 - The tongue shoots up to its full reach, then retracts. On the way up it
   grabs every bug its tip touches — one or several at a time — and brings
   them down to the frog's mouth, where each fades out as it nears the mouth
@@ -35,7 +37,8 @@ compete.
   - and a streak of catches in a row builds a friendly emoji rank in a
     top-of-screen HUD: 🐣 → 🐤 → 🐸 → 🐉.
 - Multi-catch (2+ bugs in one throw): the happy reaction is upgraded — a higher
-  jump with a full spin.
+  jump with a full spin; each catch point plays a scaled water splash (more
+  particles, larger ring for each additional bug).
 - The frog grows fatter with your streak of catches in a row, up to a comical
   maximum, and a miss makes it deflate smoothly back to normal (animated, not
   an instant snap). Each swallow plays a quick squash-and-stretch "eat" pop.
@@ -65,7 +68,9 @@ compete.
 ## Controls & input
 
 - `Space`, or tapping anywhere on the screen (the whole page is the button,
-  including the letterbox around the canvas), triggers the tongue.
+  including the letterbox around the canvas), triggers the tongue. Tap left of
+  center → -45° diagonal, tap right of center → +45° diagonal; arrow keys:
+  Left→-45°, Right→+45°, Up/Space→straight up.
 - Prevent space from scrolling the page.
 
 ## Technical
@@ -76,8 +81,7 @@ compete.
 
 ## Acceptance checks
 
-1. Pressing space fires the tongue straight up at constant speed; it retracts
-   after reaching full reach, its tip wobbling while extended.
+1. Pressing space fires the tongue straight up at constant speed; tapping left/right of center fires diagonally (-45°/+45°). Arrow keys: Left→-45°, Right→+45°, Up/Space→straight. The tongue retracts after reaching full reach, its tip wobbling while extended.
 2. When the extending tongue tip overlaps a bug, the bug is grabbed and carried
    down; as it nears the frog it fades, then a particle burst + ring plays at
    the frog, a per-species jingle plays, and the frog is happy ~2s.
