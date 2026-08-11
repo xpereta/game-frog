@@ -197,7 +197,7 @@ function drawGlyphSprite(
 
 let frogSpriteCanvas: HTMLCanvasElement | null | undefined;
 
-/** High-res cached rasterization of the 🐸 glyph (see FROG_SPRITE consts). */
+/** High-res cached rasterization of the 🐶 glyph (see FROG_SPRITE consts). */
 function getFrogSprite(): HTMLCanvasElement | null {
   if (frogSpriteCanvas !== undefined) return frogSpriteCanvas;
   const c = document.createElement("canvas");
@@ -207,8 +207,8 @@ function getFrogSprite(): HTMLCanvasElement | null {
   s.textAlign = "center";
   s.textBaseline = "middle";
   s.font = `${FROG_SPRITE_FONT}px serif`;
-  s.fillText("🐸", FROG_SPRITE / 2, FROG_SPRITE / 2);
-  frogSpriteCanvas = s.measureText("🐸").width > 0 ? c : null;
+  s.fillText("🐶", FROG_SPRITE / 2, FROG_SPRITE / 2);
+  frogSpriteCanvas = s.measureText("🐶").width > 0 ? c : null;
   return frogSpriteCanvas;
 }
 
@@ -217,7 +217,7 @@ function drawFrogSprite(ctx: CanvasRenderingContext2D) {
   const sprite = getFrogSprite();
   if (!sprite) {
     ctx.font = `${FROG_FONT}px serif`;
-    ctx.fillText("🐸", 0, 0);
+    ctx.fillText("🐶", 0, 0);
     return;
   }
   const size = FROG_SPRITE * (FROG_FONT / FROG_SPRITE_FONT);

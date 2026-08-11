@@ -55,7 +55,7 @@ compete.
 - Pastel gradient sky, soft sun and drifting clouds. The bottom is a pond: an
   animated water surface with sun glints, floating lily pads, and cattails.
   The frog sits on a large lily pad.
-- Frog drawn with the 🐸 emoji; bugs with species emoji (🪰 fly, 🐞 ladybug,
+- Frog drawn with the 🐶 emoji; bugs with species emoji (🪰 fly, 🐞 ladybug,
   🐝 bee) that flip to face their direction of travel. Tongue is a pink
   tapered shape whose tip wobbles while it moves.
 - All audio generated in code (Web Audio API): per-species grab sounds and

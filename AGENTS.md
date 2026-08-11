@@ -67,7 +67,7 @@ Always run `npm run typecheck && npm run test && npm run build` after changes.
 - **Fat frog:** `streak` feeds `frogFatness(streak)` (0..1, full at
   `FATNESS_CAP`); the displayed fatness eases toward it (`easeFatness`,
   `FATNESS_EASE`), so a miss deflates the frog smoothly instead of snapping.
-  The 🐸 glyph scales to `frogWidthScale`/`frogHeightScale`
+  The 🐶 glyph scales to `frogWidthScale`/`frogHeightScale`
   (×`FATNESS_WIDTH_MAX` wide at max). A swallow fires `eatPopAt` → `eatPopScale`
   squash-stretch.   Surrounding emojis (💧✨😄😝) are drawn under a uniform scale
   so they keep their aspect ratio while the frog alone stretches. Purely
