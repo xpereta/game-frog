@@ -1,10 +1,14 @@
 import { H, RENDER_DPR_MAX, W } from "./consts";
 import { Game } from "./game";
 import { createPerfMonitor } from "./perf";
+import { SettingsMenu } from "./menu";
+import { initSettings, settings } from "./settings";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d")!;
-const game = new Game();
+initSettings();
+const menu = new SettingsMenu();
+const game = new Game(menu);
 const perf = createPerfMonitor();
 
 const dpr = Math.min(window.devicePixelRatio || 1, RENDER_DPR_MAX);
@@ -22,14 +26,24 @@ function fit() {
 window.addEventListener("resize", fit);
 fit();
 
+const toCanvas = (e: PointerEvent): { x: number; y: number } => {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * W,
+    y: ((e.clientY - rect.top) / rect.height) * H,
+  };
+};
+
+const fireAngle = (e?: PointerEvent): number => {
+  if (settings.shotMode === "classic" || !e) return 0;
+  const { x } = toCanvas(e);
+  if (x < W / 2 - 50) return -Math.PI / 4;
+  if (x > W / 2 + 50) return Math.PI / 4;
+  return 0;
+};
+
 const fire = (e?: PointerEvent) => {
-  let angle = 0;
-  if (e) {
-    const halfW = window.innerWidth / 2;
-    if (e.clientX < halfW - 50) angle = -Math.PI / 4;
-    else if (e.clientX > halfW + 50) angle = Math.PI / 4;
-  }
-  game.fire(angle);
+  game.fire(fireAngle(e));
 };
 
 const UNLOCK_GESTURES = ["pointerdown", "touchend", "click", "mousedown", "keydown"] as const;
@@ -40,13 +54,14 @@ const unlockOnce = () => {
 for (const type of UNLOCK_GESTURES) window.addEventListener(type, unlockOnce);
 
 window.addEventListener("keydown", (e) => {
+  if (menu.isOpen()) return;
   if (e.code === "Space") {
     e.preventDefault();
     fire();
   } else if (e.key === "ArrowLeft") {
-    game.fire(-Math.PI / 4);
+    game.fire(settings.shotMode === "classic" ? 0 : -Math.PI / 4);
   } else if (e.key === "ArrowRight") {
-    game.fire(Math.PI / 4);
+    game.fire(settings.shotMode === "classic" ? 0 : Math.PI / 4);
   } else if (e.key === "ArrowUp") {
     fire();
   } else if (e.key === "z" || e.key === "Z") {
@@ -56,7 +71,11 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-window.addEventListener("pointerdown", fire);
+window.addEventListener("pointerdown", (e) => {
+  const { x, y } = toCanvas(e);
+  if (menu.handleTap(x, y)) return;
+  fire(e);
+});
 
 let last = performance.now();
 function frame(now: number) {

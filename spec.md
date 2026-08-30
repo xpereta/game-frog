@@ -7,9 +7,16 @@ compete.
 ## Rules
 
 - Press **space** (or click/tap the canvas) to make the frog's tongue lunge
-  from its mouth at a **constant speed**. Tap left of center → -45° diagonal,
-  tap right of center → +45° diagonal; arrow keys: Left→-45°, Right→+45°,
-  Up/Space→straight up.
+  from its mouth at a **constant speed**. Direction depends on the **Direction
+  setting**: in **classic** (default) it always fires straight up; in **3-way**,
+  tap left of center → -45° diagonal, tap right of center → +45° diagonal;
+  arrow keys: Left→-45°, Right→+45°, Up/Space→straight up (all keys fire
+  straight in classic).
+- A **gear ⚙️** in the bottom-right opens a **settings panel** (animates in and
+  out): choose your
+  **Animal** emoji (10 forward-facing animals, 🐸 default) and the **Direction**
+  (Classic / 3-way). Selections apply live and persist across reloads; taps only
+  interact with the menu while it's open.
 - The tongue shoots up to its full reach, then retracts. On the way up it
   grabs every bug its tip touches — one or several at a time — and brings
   them down to the frog's mouth, where each fades out as it nears the mouth
@@ -58,7 +65,8 @@ compete.
 - Pastel gradient sky, soft sun and drifting clouds. The bottom is a pond: an
   animated water surface with sun glints, floating lily pads, and cattails.
   The frog sits on a large lily pad.
-- Frog drawn with the 🐶 emoji; bugs with species emoji (🪰 fly, 🐞 ladybug,
+- Frog drawn with the **chosen animal** emoji (🐸 🐶 🐱 🐵 🐯 🐼 🐨 🐻 🐹 🦁,
+  all forward-facing; 🐸 default); bugs with species emoji (🪰 fly, 🐞 ladybug,
   🐝 bee) that flip to face their direction of travel. Tongue is a pink
   tapered shape whose tip wobbles while it moves.
 - All audio generated in code (Web Audio API): per-species grab sounds and
@@ -68,9 +76,12 @@ compete.
 ## Controls & input
 
 - `Space`, or tapping anywhere on the screen (the whole page is the button,
-  including the letterbox around the canvas), triggers the tongue. Tap left of
-  center → -45° diagonal, tap right of center → +45° diagonal; arrow keys:
-  Left→-45°, Right→+45°, Up/Space→straight up.
+  including the letterbox around the canvas), triggers the tongue. Direction is
+  set by the **Direction** control: **classic** always fires straight; **3-way**
+  fires left/center/right based on tap side. Arrow keys: Left→-45°, Right→+45°,
+  Up/Space→straight (straight in classic for all keys).
+- In classic, tapping the left/right edges simply fires straight (the side is
+  ignored), with no extra hint.
 - Prevent space from scrolling the page.
 
 ## Technical
@@ -85,18 +96,27 @@ compete.
 
 ## Acceptance checks
 
-1. Pressing space fires the tongue straight up at constant speed; tapping left/right of center fires diagonally (-45°/+45°). Arrow keys: Left→-45°, Right→+45°, Up/Space→straight. The tongue retracts after reaching full reach, its tip wobbling while extended.
-2. When the extending tongue tip overlaps a bug, the bug is grabbed and carried
+1. Pressing space fires the tongue straight up at constant speed; the default
+   **classic** mode always fires straight regardless of tap side or arrow key.
+   Switching **Direction** to **3-way** makes tapping left/right fire diagonally
+   (-45°/+45°) and the arrow keys route by direction. The tongue retracts after
+   reaching full reach, its tip wobbling while extended.
+2. The **gear ⚙️** (bottom-right) opens a settings panel that animates in/out;
+   selecting an **Animal**
+   emoji or the **Direction** applies the change live to the frog/input and
+   persists after reload. While the panel is open, taps only interact with it
+   and never fire the tongue; tapping ✕ or outside closes it.
+3. When the extending tongue tip overlaps a bug, the bug is grabbed and carried
    down; as it nears the frog it fades, then a particle burst + ring plays at
    the frog, a per-species jingle plays, and the frog is happy ~2s.
-3. Tongue misses cause no bug removal, a sad frog ~1s, and no jingle.
-4. Bugs of all three species (fly, ladybug, bee) continuously spawn from either
+4. Tongue misses cause no bug removal, a sad frog ~1s, and no jingle.
+5. Bugs of all three species (fly, ladybug, bee) continuously spawn from either
    edge at varied heights/speeds and exit the opposite edge, facing the way
    they fly.
-5. The frog returns to idle after happy/sad states; while idle it blinks,
+6. The frog returns to idle after happy/sad states; while idle it blinks,
    gives the occasional hop pulse, and licks its lips.
-6. A friendly, number-free HUD in the top-left shows the current streak as an
+7. A friendly, number-free HUD in the top-left shows the current streak as an
    emoji rank (🐣 → 🐤 → 🐸 → 🐉) with dots, plus the best rank under a 🏆.
    Streak resets on a miss; best is retained.
-7. No score, no game over, no win/lose text anywhere.
-8. `npm run typecheck`, `npm run test`, and `npm run build` all pass.
+8. No score, no game over, no win/lose text anywhere.
+9. `npm run typecheck`, `npm run test`, and `npm run build` all pass.

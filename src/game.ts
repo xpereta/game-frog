@@ -4,6 +4,7 @@ import { BUG_SPECIES, bugRenderTransform, bugY, isOffScreen, spawnBug, updateBug
 import type { Bug } from "./bugs";
 import { drawFrog, drawGlyphSprite, drawTongue, easeFatness, frogFatness, happyJumpOffset } from "./frog";
 import { bestStreakAfter, drawHud } from "./hud";
+import { SettingsMenu } from "./menu";
 import { altitudeFor, createTongue, fireTongue, mouthY, tongueHitsBug, tongueTipX, tongueTipY, updateTongue } from "./tongue";
 
 type FrogState = "idle" | "happy" | "sad";
@@ -95,6 +96,11 @@ export class Game {
   private maxCelebrated = false;
   private celebrateMoment = false;
   private auraTimer = 0;
+  private menu: SettingsMenu;
+
+  constructor(menu: SettingsMenu) {
+    this.menu = menu;
+  }
 
   fire(angle = 0) {
     this.audio.unlock();
@@ -130,6 +136,7 @@ export class Game {
 
   update(dt: number) {
     this.elapsed += dt;
+    this.menu.update(dt);
     this.cloudOffset += dt * 8;
     if (this.sunFlareTimer > 0) this.sunFlareTimer -= dt;
     this.fatness = easeFatness(this.fatness, frogFatness(this.streak), dt);
@@ -384,6 +391,7 @@ export class Game {
     this.drawParticles(ctx);
     drawHud(ctx, this.streak, this.bestStreak);
     if (!this.hasCaught && this.elapsed < 6000) this.drawHint(ctx);
+    this.menu.draw(ctx);
   }
 
   private drawSky(ctx: CanvasRenderingContext2D, frogState: FrogState, stateTimer: number, sunFlare = 0) {

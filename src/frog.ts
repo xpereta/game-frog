@@ -12,6 +12,7 @@ import {
   FROG_Y,
 } from "./consts";
 import { mouthY, tongueTipX, tongueTipY, type Tongue } from "./tongue";
+import { settings } from "./settings";
 
 export type FrogState = "idle" | "happy" | "sad";
 
@@ -195,11 +196,12 @@ export function drawGlyphSprite(
   ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size);
 }
 
-let frogSpriteCanvas: HTMLCanvasElement | null | undefined;
+const frogSprites = new Map<string, HTMLCanvasElement | null>();
 
-/** High-res cached rasterization of the 🐶 glyph (see FROG_SPRITE consts). */
-function getFrogSprite(): HTMLCanvasElement | null {
-  if (frogSpriteCanvas !== undefined) return frogSpriteCanvas;
+/** High-res cached rasterization of an animal glyph (see FROG_SPRITE consts). */
+function getFrogSprite(glyph: string): HTMLCanvasElement | null {
+  const cached = frogSprites.get(glyph);
+  if (cached !== undefined) return cached;
   const c = document.createElement("canvas");
   c.width = FROG_SPRITE;
   c.height = FROG_SPRITE;
@@ -207,17 +209,18 @@ function getFrogSprite(): HTMLCanvasElement | null {
   s.textAlign = "center";
   s.textBaseline = "middle";
   s.font = `${FROG_SPRITE_FONT}px serif`;
-  s.fillText("🐶", FROG_SPRITE / 2, FROG_SPRITE / 2);
-  frogSpriteCanvas = s.measureText("🐶").width > 0 ? c : null;
-  return frogSpriteCanvas;
+  s.fillText(glyph, FROG_SPRITE / 2, FROG_SPRITE / 2);
+  const sprite = s.measureText(glyph).width > 0 ? c : null;
+  frogSprites.set(glyph, sprite);
+  return sprite;
 }
 
-/** Draw the frog glyph centered on the origin, sized like the old 88px font. */
+/** Draw the player's animal glyph centered on the origin, sized like the old 88px font. */
 function drawFrogSprite(ctx: CanvasRenderingContext2D) {
-  const sprite = getFrogSprite();
+  const sprite = getFrogSprite(settings.animal);
   if (!sprite) {
     ctx.font = `${FROG_FONT}px serif`;
-    ctx.fillText("🐶", 0, 0);
+    ctx.fillText(settings.animal, 0, 0);
     return;
   }
   const size = FROG_SPRITE * (FROG_FONT / FROG_SPRITE_FONT);
