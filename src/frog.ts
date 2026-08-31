@@ -197,6 +197,16 @@ export function drawGlyphSprite(
 }
 
 const frogSprites = new Map<string, HTMLCanvasElement | null>();
+const frogRenderSprites = new Map<string, HTMLCanvasElement | null>();
+
+/**
+ * Drawn size of the base (non-stretched) animal glyph, and the render sprite
+ * size that covers it at maximum fatness width. The render sprite is pre-scaled
+ * from the 512² master once: a per-frame software-raster drawImage downscaling
+ * 512²→≤128px is ~500k pixel ops/frame; 290²→≤180px is near-identity.
+ */
+const FROG_BASE_SIZE = FROG_SPRITE * (FROG_FONT / FROG_SPRITE_FONT);
+const FROG_RENDER_BOX = Math.ceil(FROG_BASE_SIZE * FATNESS_WIDTH_MAX) + 8;
 
 /** High-res cached rasterization of an animal glyph (see FROG_SPRITE consts). */
 function getFrogSprite(glyph: string): HTMLCanvasElement | null {
@@ -215,16 +225,33 @@ function getFrogSprite(glyph: string): HTMLCanvasElement | null {
   return sprite;
 }
 
+/** Render-size sprite (pre-scaled once from the 512² master). */
+function getFrogRenderSprite(glyph: string): HTMLCanvasElement | null {
+  const cached = frogRenderSprites.get(glyph);
+  if (cached !== undefined) return cached;
+  const base = getFrogSprite(glyph);
+  let sprite: HTMLCanvasElement | null = null;
+  if (base) {
+    const c = document.createElement("canvas");
+    c.width = FROG_RENDER_BOX;
+    c.height = FROG_RENDER_BOX;
+    const s = c.getContext("2d")!;
+    s.drawImage(base, 0, 0, FROG_RENDER_BOX, FROG_RENDER_BOX);
+    sprite = c;
+  }
+  frogRenderSprites.set(glyph, sprite);
+  return sprite;
+}
+
 /** Draw the player's animal glyph centered on the origin, sized like the old 88px font. */
 function drawFrogSprite(ctx: CanvasRenderingContext2D) {
-  const sprite = getFrogSprite(settings.animal);
+  const sprite = getFrogRenderSprite(settings.animal);
   if (!sprite) {
     ctx.font = `${FROG_FONT}px serif`;
     ctx.fillText(settings.animal, 0, 0);
     return;
   }
-  const size = FROG_SPRITE * (FROG_FONT / FROG_SPRITE_FONT);
-  ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
+  ctx.drawImage(sprite, -FROG_BASE_SIZE / 2, -FROG_BASE_SIZE / 2, FROG_BASE_SIZE, FROG_BASE_SIZE);
 }
 
 export function drawFrog(ctx: CanvasRenderingContext2D, state: FrogDrawState) {
