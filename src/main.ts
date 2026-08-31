@@ -77,13 +77,22 @@ window.addEventListener("pointerdown", (e) => {
   fire(e);
 });
 
+// Refresh cap: run at most 60fps even on 120Hz/144Hz displays. The full canvas
+// is repainted every frame, so on high-refresh screens halving the cadence
+// roughly halves the always-on GPU/compositor cost with no visible change at
+// this game's motion speeds. `dt` keeps accumulating real elapsed time, so
+// gameplay speed is identical.
+const FRAME_MS = 1000 / 60;
 let last = performance.now();
+let nextFrameAt = 0;
 function frame(now: number) {
   requestAnimationFrame(frame);
   if (document.hidden) {
     last = now;
     return;
   }
+  if (now < nextFrameAt) return;
+  nextFrameAt = Math.max(nextFrameAt, now) + FRAME_MS;
 
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
