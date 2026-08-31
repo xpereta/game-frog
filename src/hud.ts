@@ -53,6 +53,28 @@ export function bestStreakAfter(streak: number, bestStreak: number): number {
   return Math.max(streak, bestStreak);
 }
 
+/**
+ * The hud panel is a static rounded rectangle — same position, size and color
+ * every frame. The four arcTo path ops re-traced + filled per frame showed up as
+ * the renderer's single hottest function during play. Pre-rasterize it once into
+ * a sprite (this is the same pattern used for the menu panel and sky/pond/canvas
+ * layers) and composite with one drawImage per frame.
+ */
+let hudPanelSprite: HTMLCanvasElement | null = null;
+
+function getHudPanelSprite(width: number, height: number): HTMLCanvasElement | null {
+  if (hudPanelSprite) return hudPanelSprite;
+  const c = document.createElement("canvas");
+  c.width = width;
+  c.height = height;
+  const s = c.getContext("2d")!;
+  s.fillStyle = "rgba(15, 45, 60, 0.4)";
+  roundRect(s, 0, 0, width, height, 16);
+  s.fill();
+  hudPanelSprite = c;
+  return hudPanelSprite;
+}
+
 function roundRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -79,9 +101,14 @@ export function drawHud(
   const height = ROW_H * 2 + ROW_GAP + PAD * 2;
 
   ctx.save();
-  ctx.fillStyle = "rgba(15, 45, 60, 0.4)";
-  roundRect(ctx, PAD_X, PAD_Y, width, height, 16);
-  ctx.fill();
+  const panel = getHudPanelSprite(width, height);
+  if (panel) {
+    ctx.drawImage(panel, PAD_X, PAD_Y);
+  } else {
+    ctx.fillStyle = "rgba(15, 45, 60, 0.4)";
+    roundRect(ctx, PAD_X, PAD_Y, width, height, 16);
+    ctx.fill();
+  }
 
   ctx.fillStyle = "#ffffff";
   drawHudSprite(ctx, rankForStreak(streak), PAD_X + PAD, PAD_Y + PAD);
