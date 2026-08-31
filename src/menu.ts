@@ -61,6 +61,33 @@ function drawMenuSprite(ctx: CanvasRenderingContext2D, glyph: string, x: number,
   ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size);
 }
 
+/**
+ * The gear is drawn every frame; a shadowBlur in the per-frame path makes Chrome
+ * fall off the GPU-accelerated canvas path (software raster → multi-core burn on
+ * macOS). Rasterize the gear WITH its soft glow once into a cached sprite, so the
+ * shadow only exists at sprite-build time and the frame is pure drawImage.
+ */
+const gearSprites = new Map<string, HTMLCanvasElement | null>();
+
+function gearSprite(glyph: string): HTMLCanvasElement | null {
+  const cached = gearSprites.get(glyph);
+  if (cached !== undefined) return cached;
+  const c = document.createElement("canvas");
+  const box = 128;
+  c.width = box;
+  c.height = box;
+  const s = c.getContext("2d")!;
+  s.textAlign = "center";
+  s.textBaseline = "middle";
+  s.font = "80px serif";
+  s.shadowColor = "rgba(15, 45, 60, 0.4)";
+  s.shadowBlur = 12;
+  s.fillText(glyph, box / 2, box / 2);
+  const sprite = s.measureText(glyph).width > 0 ? c : null;
+  gearSprites.set(glyph, sprite);
+  return sprite;
+}
+
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -194,12 +221,18 @@ export class SettingsMenu {
   }
 
   private drawGear(ctx: CanvasRenderingContext2D) {
-    ctx.save();
-    // A clean gear glyph; a soft glow makes it read as a button without a heavy badge.
-    ctx.shadowColor = "rgba(15, 45, 60, 0.4)";
-    ctx.shadowBlur = 8;
-    drawMenuSprite(ctx, "⚙️", GEAR_X, GEAR_Y, GEAR_R + 10);
-    ctx.restore();
+    const sprite = gearSprite("⚙️");
+    if (!sprite) {
+      // Glyph failed to rasterize at build time — live draw with the glow as a fallback.
+      ctx.save();
+      ctx.shadowColor = "rgba(15, 45, 60, 0.4)";
+      ctx.shadowBlur = 8;
+      drawMenuSprite(ctx, "⚙️", GEAR_X, GEAR_Y, GEAR_R + 10);
+      ctx.restore();
+      return;
+    }
+    const size = GEAR_R + 10;
+    ctx.drawImage(sprite, GEAR_X - size / 2, GEAR_Y - size / 2, size, size);
   }
 
   private drawPanel(ctx: CanvasRenderingContext2D) {
